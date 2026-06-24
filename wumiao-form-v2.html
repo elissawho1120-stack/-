@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>巫喵的烛火占卜小屋</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Ma+Shan+Zheng&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    /* —— candle-lit night palette —— */
+    --night:#1b1430;            /* twilight backdrop */
+    --night-2:#2a1d45;
+    --night-3:#140e26;
+    --parchment:#F4ECDD;        /* warm aged paper (the "page") */
+    --parchment-2:#EFE5D2;
+    --ink:#241A33;              /* near-black text + cat */
+    --ink-cat:#1A1226;          /* the cat's ink fill */
+    --ink-soft:#574766;
+    --plum:#6B4BA0;             /* primary accent */
+    --plum-soft:#8a6fc4;
+    --candle:#FF9F45;           /* the one warm light */
+    --candle-glow:#FFCF87;
+    --candle-soft:#FFE3B0;
+    --rose:#E89BB8;
+    --muted:#6a596f;            /* secondary text on parchment */
+    --line:#E3D6BF;             /* hairlines on parchment */
+    --chip:#FCF7EC;             /* chip surface */
+    --chip-line:#E7DAC2;
+    --good:#7BC47F;
+    /* dress-up crystal (updated live by JS) */
+    --heldColor:#9B6FE0;
+    --auraColor:#9B6FE0;
+  }
+
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;height:100%;}
+  body{
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(120% 80% at 50% -8%, #33244f 0%, var(--night) 52%, var(--night-3) 100%);
+    display:flex; align-items:center; justify-content:center;
+    min-height:100%; padding:26px 14px;
+    overflow-x:hidden;
+  }
+
+  /* faint stars drifting in the night */
+  .sky-star{position:fixed;color:#b9a6e6;opacity:.45;pointer-events:none;
+    animation:twinkle 4.5s ease-in-out infinite;filter:drop-shadow(0 0 5px rgba(170,140,230,.5));}
+  @keyframes twinkle{0%,100%{opacity:.12;transform:scale(.8);}50%{opacity:.6;transform:scale(1.12);}}
+
+  /* —— the "page" —— */
+  .phone{
+    width:100%; max-width:412px;
+    position:relative; overflow:hidden;
+    border-radius:32px;
+    background:
+      radial-gradient(140% 60% at 50% 0%, #FBF5E9 0%, var(--parchment) 46%, var(--parchment-2) 100%);
+    border:1px solid #d9c9a8;
+    box-shadow:
+      0 30px 70px -22px rgba(8,4,20,.7),
+      0 2px 0 rgba(255,255,255,.6) inset,
+      0 0 0 6px rgba(35,20,55,.28);
+    animation:cardIn .8s cubic-bezier(.2,.9,.3,1) both;
+  }
+  @keyframes cardIn{from{opacity:0;transform:translateY(24px) scale(.96);}to{opacity:1;transform:none;}}
+  /* subtle paper grain + warm vignette */
+  .phone::before{
+    content:"";position:absolute;inset:0;pointer-events:none;border-radius:32px;
+    background:
+      radial-gradient(120% 120% at 50% 12%, rgba(255,200,120,.10), rgba(255,200,120,0) 38%),
+      radial-gradient(100% 100% at 50% 105%, rgba(40,20,60,.10), rgba(40,20,60,0) 45%);
+    mix-blend-mode:multiply;opacity:.9;
+  }
+
+  /* —— top "sky" where 巫喵 floats by candlelight —— */
+  .sky{
+    position:relative;
+    padding:16px 20px 2px;
+    text-align:center;
+    z-index:1;
+  }
+  /* the candle's warm light spilling onto the page (pulses with the flame) */
+  .candle-light{
+    position:absolute; left:50%; top:6px; width:300px; height:230px;
+    transform:translateX(-50%); pointer-events:none; z-index:0;
+    background:radial-gradient(50% 46% at 50% 24%, rgba(255,176,92,.55), rgba(255,176,92,.12) 46%, rgba(255,176,92,0) 70%);
+    animation:lightBreathe 3.4s ease-in-out infinite;
+    mix-blend-mode:screen;
+  }
+  @keyframes lightBreathe{0%,100%{opacity:.7;transform:translateX(-50%) scale(1);}48%{opacity:1;transform:translateX(-50%) scale(1.05);}}
+
+  .mascot{width:230px;max-width:66%;margin:0 auto;display:block;position:relative;z-index:1;
+    animation:floaty 4.6s ease-in-out infinite;overflow:visible;}
+  @keyframes floaty{0%,100%{transform:translateY(0) rotate(-1.2deg);}50%{transform:translateY(-10px) rotate(1.2deg);}}
+
+  /* progress — lit/unlit ritual marks */
+  .progress{display:flex;gap:9px;justify-content:center;align-items:center;padding:10px 0 14px;min-height:26px;position:relative;z-index:1;}
+  .pip{width:11px;height:11px;border-radius:50% 50% 50% 3px;transform:rotate(45deg);
+    border:1.6px solid #c9b6e6;background:transparent;transition:.35s ease;}
+  .pip.done{background:var(--plum);border-color:var(--plum);}
+  .pip.current{background:var(--candle);border-color:var(--candle);
+    box-shadow:0 0 0 4px rgba(255,159,69,.22), 0 0 10px rgba(255,159,69,.6);
+    animation:pipGlow 1.7s ease-in-out infinite;}
+  @keyframes pipGlow{0%,100%{box-shadow:0 0 0 4px rgba(255,159,69,.20),0 0 10px rgba(255,159,69,.5);}50%{box-shadow:0 0 0 7px rgba(255,159,69,.05),0 0 14px rgba(255,159,69,.75);}}
+
+  /* —— stage + steps —— */
+  .stage{position:relative;padding:4px 22px 22px;min-height:316px;z-index:1;}
+  .step{position:absolute;inset:4px 22px 22px;opacity:0;transform:translateY(18px) scale(.985);
+    transition:opacity .5s ease, transform .55s cubic-bezier(.22,.9,.3,1);pointer-events:none;}
+  .step.active{position:relative;inset:auto;opacity:1;transform:none;pointer-events:auto;}
+
+  .eyebrow{font-family:"Cormorant Garamond",serif;font-weight:600;font-style:italic;
+    letter-spacing:1.5px;font-size:14px;color:var(--plum);margin:0 0 7px;}
+  h1.q{font-family:"ZCOOL KuaiLe",sans-serif;font-size:23px;line-height:1.4;margin:0 0 8px;color:var(--ink);letter-spacing:.3px;}
+  h1.q .hl{color:var(--plum);position:relative;}
+  h1.q .hl::after{content:"";position:absolute;left:-1px;right:-1px;bottom:1px;height:7px;
+    background:rgba(255,159,69,.28);border-radius:4px;z-index:-1;}
+  .sub{font-size:13.5px;line-height:1.65;color:var(--muted);margin:0 0 16px;}
+
+  /* welcome */
+  .welcome{text-align:left;}
+  .logo{font-family:"Ma Shan Zheng",cursive;font-size:40px;color:var(--ink);margin:2px 0 2px;line-height:1;}
+  .logo em{font-style:normal;color:var(--plum);}
+  .welcome .tagline{font-family:"Cormorant Garamond",serif;font-style:italic;font-size:15px;color:var(--plum-soft);letter-spacing:1px;margin:0 0 14px;}
+  .bubble{font-size:14px;line-height:1.78;color:#5a4a6e;background:#FBF4E6;
+    border:1.5px dashed #E0CBA0;border-radius:18px;padding:15px 17px;margin:0 0 16px;position:relative;}
+  .bubble b{color:var(--plum);font-weight:600;}
+  .meta{display:flex;gap:8px;align-items:center;font-size:12px;color:#9a8aa6;margin:0 0 4px;}
+  .meta .dotsep{width:3px;height:3px;border-radius:50%;background:#c7b8d2;}
+
+  /* chips (single + multi) */
+  .chips{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .chip{
+    font-family:"ZCOOL KuaiLe","PingFang SC",sans-serif;font-size:15px;color:var(--ink);
+    background:var(--chip);border:1.8px solid var(--chip-line);border-radius:16px;
+    padding:13px 8px;min-height:52px;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;gap:7px;text-align:center;
+    transition:transform .16s ease, border-color .2s, background .2s, box-shadow .2s, color .2s;
+    opacity:0;animation:popIn .5s cubic-bezier(.2,.9,.3,1) forwards;
+  }
+  .step.active .chip:nth-child(1){animation-delay:.05s}.step.active .chip:nth-child(2){animation-delay:.10s}
+  .step.active .chip:nth-child(3){animation-delay:.15s}.step.active .chip:nth-child(4){animation-delay:.20s}
+  .step.active .chip:nth-child(5){animation-delay:.25s}.step.active .chip:nth-child(6){animation-delay:.30s}
+  .step.active .chip:nth-child(7){animation-delay:.35s}.step.active .chip:nth-child(8){animation-delay:.40s}
+  @keyframes popIn{from{opacity:0;transform:translateY(13px) scale(.94);}to{opacity:1;transform:none;}}
+  .chip .e{font-size:18px;}
+  .chip:hover{border-color:var(--plum-soft);transform:translateY(-2px);}
+  .chip:active{transform:scale(.96);}
+  .chip.sel{background:linear-gradient(180deg,#8159c4,#6B4BA0);color:#fff;border-color:#5a3f93;
+    box-shadow:0 9px 18px -8px rgba(72,46,120,.75);}
+  .chip.sel .e{filter:drop-shadow(0 1px 2px rgba(0,0,0,.25));}
+  .hint{font-size:12px;color:#9a8aa6;margin:11px 2px 0;line-height:1.5;}
+
+  /* guided open text + sentence starters */
+  .starters{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 12px;}
+  .starter{font-family:"PingFang SC",sans-serif;font-size:12.5px;color:var(--plum);
+    background:#F6EFFB;border:1.4px solid #E3D2F2;border-radius:999px;padding:7px 12px;cursor:pointer;
+    transition:transform .15s ease, background .2s, border-color .2s;}
+  .starter:hover{background:#EFE2FA;border-color:var(--plum-soft);transform:translateY(-1px);}
+  .starter:active{transform:scale(.95);}
+  .starter.used{background:var(--plum);color:#fff;border-color:var(--plum);}
+  textarea,input,select{
+    width:100%;font-family:"PingFang SC","Microsoft YaHei",sans-serif;font-size:15px;color:var(--ink);
+    background:#FCF8EF;border:1.8px solid var(--chip-line);border-radius:15px;padding:13px 14px;outline:none;
+    transition:border-color .2s, box-shadow .2s;resize:none;
+  }
+  textarea{min-height:104px;line-height:1.65;}
+  textarea:focus,input:focus,select:focus{border-color:var(--plum);box-shadow:0 0 0 4px rgba(107,75,160,.14);}
+  textarea::placeholder,input::placeholder{color:#b7a99c;}
+  .field{margin-bottom:2px;}
+  label.lbl{display:block;font-family:"ZCOOL KuaiLe",sans-serif;font-size:13px;color:var(--plum);margin:14px 2px 7px;letter-spacing:.5px;}
+
+  /* intensity slider */
+  .scale-wrap{margin:6px 2px 0;}
+  .scale-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;}
+  .scale-label{font-family:"ZCOOL KuaiLe",sans-serif;font-size:13px;color:var(--plum);}
+  .scale-val{font-size:13px;color:var(--candle);font-weight:600;font-family:"PingFang SC",sans-serif;}
+  input[type=range].range{
+    -webkit-appearance:none;appearance:none;width:100%;height:8px;border-radius:99px;padding:0;border:none;
+    background:linear-gradient(90deg,#EAD9F6 0%, #d9b6ef var(--fill,40%), #ece1f6 var(--fill,40%));
+    cursor:pointer;
+  }
+  input[type=range].range::-webkit-slider-thumb{
+    -webkit-appearance:none;appearance:none;width:26px;height:26px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #FFE3B0, var(--candle) 60%, #d77f2a);
+    border:2.5px solid #fff;box-shadow:0 3px 8px -2px rgba(120,70,20,.6), 0 0 0 1px rgba(0,0,0,.04);
+    margin-top:-9px;cursor:pointer;transition:transform .12s ease;
+  }
+  input[type=range].range::-webkit-slider-thumb:active{transform:scale(1.12);}
+  input[type=range].range::-moz-range-thumb{width:24px;height:24px;border-radius:50%;border:2.5px solid #fff;
+    background:radial-gradient(circle at 35% 30%, #FFE3B0, var(--candle) 60%, #d77f2a);box-shadow:0 3px 8px -2px rgba(120,70,20,.6);cursor:pointer;}
+  .scale-ends{display:flex;justify-content:space-between;font-size:11px;color:#a596b0;margin-top:7px;}
+
+  /* segmented control (impact) */
+  .seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:#F3EBDD;border-radius:14px;padding:5px;margin-top:2px;}
+  .seg button{
+    font-family:"PingFang SC",sans-serif;font-size:13px;color:var(--ink-soft);background:transparent;border:none;
+    border-radius:10px;padding:10px 4px;cursor:pointer;transition:.2s;line-height:1.3;
+  }
+  .seg button:hover{color:var(--plum);}
+  .seg button.sel{background:#fff;color:var(--plum);font-weight:600;box-shadow:0 3px 8px -3px rgba(80,50,120,.4);}
+
+  /* —— crystal dress-up game —— */
+  .orbs{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 8px;margin:6px 0 0;justify-items:center;}
+  .orb-pick{display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;}
+  .orb{width:56px;height:56px;border-radius:50%;position:relative;
+    box-shadow:0 6px 14px -6px rgba(20,10,40,.5), inset -4px -5px 9px rgba(0,0,0,.25), inset 4px 4px 8px rgba(255,255,255,.35);
+    transition:transform .22s cubic-bezier(.2,1.3,.4,1), box-shadow .25s;
+    animation:orbBob 3.6s ease-in-out infinite;}
+  .orb::after{content:"";position:absolute;left:30%;top:22%;width:26%;height:20%;border-radius:50%;
+    background:rgba(255,255,255,.85);filter:blur(1px);}
+  .orb-pick:nth-child(2) .orb{animation-delay:.4s}.orb-pick:nth-child(3) .orb{animation-delay:.8s}
+  .orb-pick:nth-child(4) .orb{animation-delay:.2s}.orb-pick:nth-child(5) .orb{animation-delay:.6s}
+  .orb-pick:nth-child(6) .orb{animation-delay:1s}
+  @keyframes orbBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+  .orb-pick:hover .orb{transform:translateY(-3px) scale(1.05);}
+  .orb-rose{background:radial-gradient(circle at 35% 30%, #FFE3EF, #F2A7C3 56%, #C76E92);}
+  .orb-amethyst{background:radial-gradient(circle at 35% 30%, #E6D6FB, #9B6FE0 56%, #5E3FA0);}
+  .orb-citrine{background:radial-gradient(circle at 35% 30%, #FFF1C2, #F3C04B 56%, #C9920E);}
+  .orb-clear{background:radial-gradient(circle at 35% 30%, #FFFFFF, #DCEAF3 56%, #A9C4D6);}
+  .orb-obsidian{background:radial-gradient(circle at 35% 30%, #8E82AE, #4B406B 56%, #241C3A);}
+  .orb-aqua{background:radial-gradient(circle at 35% 30%, #DFF7FC, #86CFE0 56%, #3E9DB3);}
+  .orb-name{font-family:"ZCOOL KuaiLe",sans-serif;font-size:12.5px;color:var(--ink-soft);transition:.2s;}
+  .orb-pick.sel .orb{transform:translateY(-3px) scale(1.08);
+    box-shadow:0 0 0 3px rgba(255,255,255,.9), 0 0 0 6px var(--ring,#9B6FE0), 0 8px 18px -5px rgba(20,10,40,.6), inset -4px -5px 9px rgba(0,0,0,.22), inset 4px 4px 8px rgba(255,255,255,.4);}
+  .orb-pick.sel .orb-name{color:var(--plum);font-weight:600;}
+
+  .cmean{margin:14px 0 0;background:#FBF4E6;border:1.5px solid #E5D3AE;border-radius:16px;
+    padding:13px 15px;min-height:62px;display:flex;align-items:center;gap:12px;
+    opacity:0;transform:translateY(8px);transition:.4s ease;}
+  .cmean.show{opacity:1;transform:none;}
+  .cmean .gem{flex:0 0 36px;width:36px;height:36px;border-radius:50%;position:relative;
+    box-shadow:inset -3px -3px 6px rgba(0,0,0,.22), inset 3px 3px 6px rgba(255,255,255,.4);}
+  .cmean .gem::after{content:"";position:absolute;left:30%;top:24%;width:24%;height:20%;border-radius:50%;background:rgba(255,255,255,.85);}
+  .cmean .txt{font-size:13px;line-height:1.6;color:#5a4a6e;}
+  .cmean .txt b{color:var(--plum);font-family:"ZCOOL KuaiLe",sans-serif;font-weight:400;}
+
+  /* consent */
+  .consent{display:flex;gap:10px;align-items:flex-start;margin:16px 0 4px;cursor:pointer;font-size:12.5px;line-height:1.6;color:#5a4a6e;}
+  .consent input{width:20px;height:20px;flex:0 0 20px;margin-top:1px;accent-color:var(--plum);cursor:pointer;}
+  .priv{font-size:11px;color:#9a8aa6;margin:10px 2px 0;line-height:1.5;}
+
+  /* buttons */
+  .actions{display:flex;align-items:center;gap:12px;margin-top:18px;}
+  .btn{
+    flex:1;font-family:"ZCOOL KuaiLe","PingFang SC",sans-serif;font-size:17px;letter-spacing:1px;
+    color:#fff;background:linear-gradient(180deg,#7C5BB6,#5e3f96);border:none;border-radius:15px;
+    padding:14px 16px;cursor:pointer;box-shadow:0 11px 22px -10px rgba(60,38,105,.85);
+    transition:transform .15s ease, box-shadow .2s, filter .2s;
+  }
+  .btn:hover{filter:brightness(1.06);transform:translateY(-1px);}
+  .btn:active{transform:scale(.97);}
+  .btn[disabled]{filter:grayscale(.55) brightness(1.04);opacity:.5;cursor:not-allowed;box-shadow:none;transform:none;}
+  .btn.ghost{flex:0 0 auto;background:transparent;color:var(--plum);box-shadow:none;padding:14px 12px;font-size:15px;}
+  .btn.ghost:hover{background:#F3EAFB;filter:none;}
+  :focus-visible{outline:3px solid rgba(255,159,69,.65);outline-offset:2px;border-radius:8px;}
+
+  /* done */
+  .done{text-align:center;}
+  .done h1{font-family:"ZCOOL KuaiLe",sans-serif;font-size:24px;margin:6px 0 10px;color:var(--ink);}
+  .done .sub{margin-bottom:16px;}
+  .receipt{text-align:left;background:#FBF4E6;border:1.5px solid #E5D3AE;border-radius:18px;
+    padding:14px 16px;margin:0 auto 14px;font-size:13px;line-height:1.85;color:#5a4a6e;}
+  .receipt .row{display:flex;gap:8px;align-items:flex-start;}
+  .receipt .k{flex:0 0 60px;color:#9a8aa6;font-family:"ZCOOL KuaiLe",sans-serif;}
+  .receipt b{color:var(--plum);}
+  .care{font-size:11.5px;line-height:1.65;color:#8a7a96;background:#F5EFFA;border-radius:13px;
+    padding:11px 13px;margin:0 0 14px;border:1px solid #E7DAF2;}
+  .burst{position:absolute;left:50%;top:90px;font-size:20px;opacity:0;pointer-events:none;}
+  .step.active .burst{animation:burst 1.2s ease-out forwards;}
+  .burst.b2{animation-delay:.12s}.burst.b3{animation-delay:.22s}.burst.b4{animation-delay:.07s}.burst.b5{animation-delay:.3s}
+  @keyframes burst{0%{opacity:0;transform:translate(-50%,0) scale(.3);}28%{opacity:1;}100%{opacity:0;transform:translate(var(--bx,-50%),var(--by,-44px)) scale(1.1) rotate(18deg);}}
+
+  .foot{font-family:"Cormorant Garamond",serif;font-style:italic;text-align:center;font-size:12px;color:#9a8aa6;padding:0 20px 16px;position:relative;z-index:1;}
+
+  @media (max-width:380px){ .mascot{max-width:72%} h1.q{font-size:21px} .orb{width:50px;height:50px} }
+
+  /* ===================================================================
+     巫喵 idle + reaction animations
+     =================================================================== */
+  /* idle: candle flame flicker (the one warm, living thing) */
+  #wmFlame{transform-box:fill-box;transform-origin:50% 100%;animation:flameFlicker 1.7s ease-in-out infinite;}
+  @keyframes flameFlicker{
+    0%,100%{transform:scaleY(1) scaleX(1) skewX(0);opacity:1;}
+    25%{transform:scaleY(1.08) scaleX(.95) skewX(-3deg);opacity:.92;}
+    50%{transform:scaleY(.94) scaleX(1.04) skewX(2deg);opacity:1;}
+    75%{transform:scaleY(1.05) scaleX(.97) skewX(-1deg);opacity:.96;}
+  }
+  #wmHalo{transform-box:fill-box;transform-origin:50% 50%;animation:haloPulse 3.4s ease-in-out infinite;}
+  @keyframes haloPulse{0%,100%{opacity:.5;transform:scale(.94);}50%{opacity:.8;transform:scale(1.08);}}
+  /* idle: slow hollow-eye blink */
+  #wmEyes{transform-box:fill-box;transform-origin:50% 50%;animation:wmBlink 5.4s ease-in-out infinite;}
+  @keyframes wmBlink{0%,93%,100%{transform:scaleY(1);}96%{transform:scaleY(.1);}}
+  /* idle: spade tail sway */
+  #wmTail{transform-box:fill-box;transform-origin:0% 70%;animation:tailSway 4.2s ease-in-out infinite;}
+  @keyframes tailSway{0%,100%{transform:rotate(-4deg);}50%{transform:rotate(6deg);}}
+  /* idle: occasional ear twitch */
+  #wmEarL{transform-box:fill-box;transform-origin:50% 100%;animation:earIdleL 7s ease-in-out infinite;}
+  #wmEarR{transform-box:fill-box;transform-origin:50% 100%;animation:earIdleR 8.5s ease-in-out infinite;}
+  @keyframes earIdleL{0%,90%,100%{transform:rotate(0);}93%{transform:rotate(-7deg);}96%{transform:rotate(3deg);}}
+  @keyframes earIdleR{0%,88%,100%{transform:rotate(0);}91%{transform:rotate(7deg);}95%{transform:rotate(-3deg);}}
+  /* wings idle still; pivot set for flaps */
+  #wmWingL{transform-box:fill-box;transform-origin:100% 56%;}
+  #wmWingR{transform-box:fill-box;transform-origin:0% 56%;}
+  #wmCore{transform-box:fill-box;transform-origin:50% 60%;}
+
+  /* dress-up: held crystal + colored aura */
+  #wmHeldWrap{transform-box:fill-box;transform-origin:50% 50%;opacity:0;transform:scale(.2);
+    transition:opacity .45s ease, transform .55s cubic-bezier(.2,1.4,.4,1);}
+  .mascot.equipped #wmHeldWrap{opacity:1;transform:scale(1);}
+  #wmAura{opacity:0;transition:opacity .6s ease;}
+  .mascot.equipped #wmAura{opacity:.5;animation:auraPulse 3.2s ease-in-out infinite;}
+  @keyframes auraPulse{0%,100%{opacity:.42;}50%{opacity:.6;}}
+
+  /* —— one-shot reactions (added by JS on step changes) —— */
+  .mascot.flap #wmWingL{animation:flapL .66s cubic-bezier(.3,.75,.35,1);}
+  .mascot.flap #wmWingR{animation:flapR .66s cubic-bezier(.3,.75,.35,1);}
+  @keyframes flapL{0%{transform:rotate(0);}30%{transform:rotate(-24deg);}55%{transform:rotate(-6deg);}80%{transform:rotate(-16deg);}100%{transform:rotate(0);}}
+  @keyframes flapR{0%{transform:rotate(0);}30%{transform:rotate(24deg);}55%{transform:rotate(6deg);}80%{transform:rotate(16deg);}100%{transform:rotate(0);}}
+  .mascot.perk #wmEarL{animation:perkL .6s ease;}
+  .mascot.perk #wmEarR{animation:perkR .6s ease;}
+  @keyframes perkL{0%{transform:rotate(0);}40%{transform:rotate(-12deg) translateY(-2px);}100%{transform:rotate(0);}}
+  @keyframes perkR{0%{transform:rotate(0);}40%{transform:rotate(12deg) translateY(-2px);}100%{transform:rotate(0);}}
+  .mascot.flare #wmHalo{animation:flareHalo .75s ease;}
+  .mascot.flare #wmFlame{animation:flareFlame .75s ease;}
+  @keyframes flareHalo{0%{transform:scale(1);opacity:.6;}40%{transform:scale(1.5);opacity:1;}100%{transform:scale(1);opacity:.6;}}
+  @keyframes flareFlame{0%{transform:scaleY(1);}35%{transform:scaleY(1.35) scaleX(1.08);}100%{transform:scaleY(1);}}
+  .mascot.hop #wmCore{animation:hopCore .6s cubic-bezier(.3,1.4,.5,1);}
+  @keyframes hopCore{0%{transform:translateY(0);}35%{transform:translateY(-9px);}70%{transform:translateY(2px);}100%{transform:translateY(0);}}
+
+  @media (prefers-reduced-motion: reduce){
+    .mascot,.candle-light,.orb,.pip.current{animation:none!important;}
+    #wmFlame,#wmHalo,#wmEyes,#wmTail,#wmEarL,#wmEarR{animation:none!important;}
+    .step{transition:opacity .25s ease;transform:none;}
+    .chip{animation:none;opacity:1;}
+    .sky-star{animation:none;}
+  }
+</style>
+</head>
+<body>
+
+  <!-- drifting night stars -->
+  <div class="sky-star" style="left:8%;top:13%;font-size:16px">✦</div>
+  <div class="sky-star" style="left:89%;top:9%;font-size:12px;animation-delay:.8s">✧</div>
+  <div class="sky-star" style="left:13%;top:80%;font-size:11px;animation-delay:1.6s">✦</div>
+  <div class="sky-star" style="left:85%;top:74%;font-size:15px;animation-delay:.4s">✧</div>
+  <div class="sky-star" style="left:50%;top:5%;font-size:10px;animation-delay:1.1s">·</div>
+  <div class="sky-star" style="left:30%;top:90%;font-size:12px;animation-delay:2s">✧</div>
+
+  <div class="phone">
+
+    <!-- ===================== 巫喵 mascot ===================== -->
+    <div class="sky">
+      <div class="candle-light"></div>
+
+      <svg class="mascot" id="mascot" viewBox="0 0 300 330" xmlns="http://www.w3.org/2000/svg"
+           role="img" aria-label="巫喵：一只墨色小猫，头顶点着一支蜡烛，有发光的空洞眼睛、蝙蝠翅膀和小恶魔尾巴">
+        <defs>
+          <radialGradient id="wmFlameGrad" cx="50%" cy="72%" r="62%">
+            <stop offset="0%" stop-color="#FFF3CC"/>
+            <stop offset="45%" stop-color="#FFC062"/>
+            <stop offset="100%" stop-color="#F08A2E"/>
+          </radialGradient>
+          <filter id="wmInk" x="-15%" y="-15%" width="130%" height="130%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.018" numOctaves="2" seed="6" result="n"/>
+            <feDisplacementMap in="SourceGraphic" in2="n" scale="1.9" xChannelSelector="R" yChannelSelector="G"/>
+          </filter>
+          <filter id="wmBlur" x="-60%" y="-60%" width="220%" height="220%">
+            <feGaussianBlur stdDeviation="5"/>
+          </filter>
+          <filter id="wmAuraBlur" x="-80%" y="-80%" width="260%" height="260%">
+            <feGaussianBlur stdDeviation="16"/>
+          </filter>
+        </defs>
+
+        <g id="wmCore">
+
+          <!-- colored aura (dress-up; hidden until a crystal is chosen) -->
+          <circle id="wmAura" cx="150" cy="218" r="104" fill="var(--auraColor)" filter="url(#wmAuraBlur)"/>
+
+          <!-- faint floating shadow -->
+          <ellipse cx="150" cy="312" rx="50" ry="9" fill="#140e26" opacity=".10" filter="url(#wmBlur)"/>
+
+          <!-- ===== ink line-art (hand-drawn wobble) ===== -->
+          <g id="wmInk" filter="url(#wmInk)"
+             stroke="#1A1226" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="#1A1226">
+
+            <!-- bat wings -->
+            <g id="wmWingL" fill="#2C1E48">
+              <path d="M122,200 C104,182 86,176 66,178 C72,184 74,190 70,198 C78,194 84,196 82,206
+                       C90,200 96,204 94,214 C102,208 110,210 114,218 C118,210 120,204 122,200 Z"/>
+              <g stroke="#1A1226" stroke-width="1.8" fill="none" opacity=".85">
+                <path d="M67,181 L70,198"/><path d="M67,181 L82,206"/><path d="M67,181 L94,214"/>
+              </g>
+              <path d="M122,200 C104,184 88,178 68,181" stroke="#F4ECDD" stroke-width="1.5" fill="none" opacity=".4"/>
+            </g>
+            <g id="wmWingR" fill="#2C1E48">
+              <path d="M178,200 C196,182 214,176 234,178 C228,184 226,190 230,198 C222,194 216,196 218,206
+                       C210,200 204,204 206,214 C198,208 190,210 186,218 C182,210 180,204 178,200 Z"/>
+              <g stroke="#1A1226" stroke-width="1.8" fill="none" opacity=".85">
+                <path d="M233,181 L230,198"/><path d="M233,181 L218,206"/><path d="M233,181 L206,214"/>
+              </g>
+              <path d="M178,200 C196,184 212,178 232,181" stroke="#F4ECDD" stroke-width="1.5" fill="none" opacity=".4"/>
+            </g>
+
+            <!-- devil tail with spade tip -->
+            <g id="wmTail">
+              <path d="M180,250 C210,258 226,240 217,219 C213,229 203,229 201,239"
+                    fill="none" stroke="#1A1226" stroke-width="7"/>
+              <path d="M201,239 L213,231 L207,239 L213,247 Z" fill="#1A1226" stroke="none"/>
+            </g>
+
+            <!-- ears (behind head; head overlaps their base) -->
+            <path id="wmEarL" d="M120,98 C108,74 108,56 118,48 C128,66 134,86 138,96 Z"/>
+            <path id="wmEarR" d="M180,98 C192,74 192,56 182,48 C172,66 166,86 162,96 Z"/>
+            <path d="M180,92 C188,74 188,60 183,52" stroke="#F4ECDD" stroke-width="2" fill="none" opacity=".4"/>
+
+            <!-- body -->
+            <path id="wmBody" d="M116,198 C108,220 110,250 120,268 C129,282 139,288 150,288
+                                 C161,288 171,282 180,268 C190,250 192,220 184,198
+                                 C168,210 132,210 116,198 Z"/>
+            <!-- dangling little feet -->
+            <ellipse cx="140" cy="291" rx="9" ry="11"/>
+            <ellipse cx="160" cy="291" rx="9" ry="11"/>
+            <!-- rim-light on the black body -->
+            <g stroke="#F4ECDD" fill="none" stroke-linecap="round">
+              <path d="M150,210 C146,232 147,254 152,270" stroke-width="2.4" opacity=".7"/>
+              <path d="M122,216 C116,234 118,254 126,268" stroke-width="2" opacity=".32"/>
+              <path d="M150,281 L150,288" stroke-width="2" opacity=".5"/>
+            </g>
+
+            <!-- held crystal (cradled in paws; dress-up) -->
+            <g id="wmHeldWrap">
+              <circle cx="150" cy="250" r="15" fill="var(--heldColor)" stroke="rgba(255,255,255,.5)" stroke-width="1.5"/>
+              <ellipse cx="144" cy="245" rx="6" ry="4" fill="#fff" opacity=".7" stroke="none"/>
+              <path d="M158,250 l1.6,4 l4,1.6 l-4,1.6 l-1.6,4 l-1.6,-4 l-4,-1.6 l4,-1.6 z" fill="#fff" opacity=".85" stroke="none"/>
+            </g>
+            <!-- clasped front paws cupping the crystal -->
+            <ellipse cx="137" cy="256" rx="11" ry="10"/>
+            <ellipse cx="163" cy="256" rx="11" ry="10"/>
+
+            <!-- head -->
+            <path id="wmHead" d="M90,150 C90,118 112,96 150,96 C188,96 210,118 210,150
+                                 C210,178 196,196 176,202 C162,206 138,206 124,202
+                                 C104,196 90,178 90,150 Z"/>
+            <!-- a few fur tufts -->
+            <path d="M92,140 l-7,-3 l7,-3 Z" opacity=".9"/><path d="M93,164 l-7,3 l6,3 Z" opacity=".9"/>
+            <path d="M208,140 l7,-3 l-7,-3 Z" opacity=".9"/><path d="M207,164 l7,3 l-6,3 Z" opacity=".9"/>
+
+            <!-- glow behind the hollow eyes -->
+            <g filter="url(#wmBlur)">
+              <ellipse cx="131" cy="150" rx="15" ry="18" fill="#F6EFE2" opacity=".4" stroke="none"/>
+              <ellipse cx="169" cy="150" rx="15" ry="18" fill="#F6EFE2" opacity=".4" stroke="none"/>
+            </g>
+            <!-- hollow glowing eyes -->
+            <g id="wmEyes" stroke="none">
+              <ellipse cx="131" cy="150" rx="12" ry="15" fill="#F6EFE2"/>
+              <ellipse cx="169" cy="150" rx="12" ry="15" fill="#F6EFE2"/>
+            </g>
+            <!-- nose -->
+            <path d="M150,173 L145,165 L155,165 Z" fill="#F4ECDD" stroke="none"/>
+            <!-- mouth -->
+            <path d="M150,173 C146,178 141,178 138,174" fill="none" stroke="#F4ECDD" stroke-width="2"/>
+            <path d="M150,173 C154,178 159,178 162,174" fill="none" stroke="#F4ECDD" stroke-width="2"/>
+            <!-- tiny fangs -->
+            <path d="M141,175 L146,175 L143.5,181 Z" fill="#F4ECDD" stroke="none"/>
+            <path d="M154,175 L159,175 L156.5,181 Z" fill="#F4ECDD" stroke="none"/>
+            <!-- whiskers -->
+            <g stroke="#F4ECDD" stroke-width="1.4" fill="none" opacity=".32" stroke-linecap="round">
+              <path d="M98,158 C86,156 80,156 73,159"/><path d="M98,166 C86,166 80,168 73,171"/>
+              <path d="M202,158 C214,156 220,156 227,159"/><path d="M202,166 C214,166 220,168 227,171"/>
+            </g>
+
+            <!-- candle body resting on the head -->
+            <g id="wmWax">
+              <path d="M138,98 C137,82 138,68 140,62 L160,62 C162,68 163,82 162,98 C154,102 146,102 138,98 Z"
+                    fill="#F1E7D4" stroke="#cdbb98" stroke-width="1.6"/>
+              <path d="M140,62 C144,58 156,58 160,62 C156,66.5 144,66.5 140,62 Z" fill="#F8F0DF" stroke="#cdbb98" stroke-width="1.2"/>
+              <path d="M158,66 C160,78 160,90 159,97" stroke="#E2D3B5" stroke-width="3" fill="none" opacity=".7" stroke-linecap="round"/>
+              <path d="M139,72 C135,76 136,82 139,84 C142,82 142,77 139,72 Z" fill="#F1E7D4" stroke="#cdbb98" stroke-width="1.2"/>
+              <path d="M150,62 L150,57" stroke="#3a2d22" stroke-width="2"/>
+              <ellipse cx="150" cy="61" rx="6" ry="2" fill="#FFE9C2" opacity=".55" stroke="none"/>
+            </g>
+          </g><!-- /wmInk -->
+
+          <!-- candle halo + flame (kept crisp, on top) -->
+          <g id="wmHalo" stroke="none">
+            <circle cx="150" cy="49" r="21" fill="#FFCF87" opacity=".55" filter="url(#wmBlur)"/>
+            <circle cx="150" cy="49" r="19" fill="none" stroke="#FFD79A" stroke-width="1.3" opacity=".3" stroke-dasharray="3 5"/>
+            <circle cx="150" cy="49" r="27" fill="none" stroke="#FFD79A" stroke-width="1.1" opacity=".22" stroke-dasharray="2 6"/>
+          </g>
+          <g id="wmFlame" stroke="none">
+            <path d="M150,60 C140,52 143,40 150,33 C157,40 160,52 150,60 Z" fill="url(#wmFlameGrad)"/>
+            <path d="M150,57 C144,51 146,43 150,38 C154,43 156,51 150,57 Z" fill="#FFEFB8"/>
+            <ellipse cx="150" cy="52" rx="2" ry="3" fill="#FFFDF2"/>
+          </g>
+
+        </g><!-- /wmCore -->
+      </svg>
+
+      <div class="progress" id="progress" aria-hidden="true"></div>
+    </div>
+
+    <!-- ===================== stage / steps ===================== -->
+    <div class="stage" id="stage">
+
+      <!-- 0 · welcome -->
+      <section class="step welcome active" data-step="0">
+        <p class="eyebrow">Wu Miao · 烛火占卜</p>
+        <div class="logo">巫<em>喵</em><span style="font-size:24px">🕯️</span></div>
+        <p class="tagline">a little witch-cat by candlelight</p>
+        <div class="bubble">我是<b>巫喵</b>，一只头顶点着烛火的小猫。<br>
+          把最近压在心上的事，慢慢讲给我听就好——<br>
+          我会陪你一句一句捋清楚，再为你<b>点一颗水晶</b>。</div>
+        <div class="meta"><span>约 1 分钟</span><span class="dotsep"></span><span>跟着巫喵一步步来</span></div>
+        <div class="actions">
+          <button class="btn" onclick="go(1)">点亮烛火，开始 🕯️</button>
+        </div>
+      </section>
+
+      <!-- 1 · presenting concern -->
+      <section class="step" data-step="1">
+        <p class="eyebrow">01 · 此刻</p>
+        <h1 class="q">最近，<span class="hl">哪件事</span>最常爬上你的心头？</h1>
+        <p class="sub">选一个此刻最挂心的，我们就从它开始。</p>
+        <div class="chips" data-group="direction" data-mode="single" data-auto="1">
+          <button class="chip" data-v="学业 / 考试"><span class="e">📚</span>学业 / 考试</button>
+          <button class="chip" data-v="工作 / 事业"><span class="e">💼</span>工作 / 事业</button>
+          <button class="chip" data-v="金钱 / 未来"><span class="e">💰</span>金钱 / 未来</button>
+          <button class="chip" data-v="感情 / 关系"><span class="e">💗</span>感情 / 关系</button>
+          <button class="chip" data-v="身体 / 状态"><span class="e">🌿</span>身体 / 状态</button>
+          <button class="chip" data-v="自我 / 情绪"><span class="e">🌙</span>自我 / 情绪</button>
+        </div>
+      </section>
+
+      <!-- 2 · tell it in your words (GUIDED) -->
+      <section class="step" data-step="2">
+        <p class="eyebrow">02 · 说说看</p>
+        <h1 class="q">想和巫喵<span class="hl">说说</span>，是怎么了？</h1>
+        <p class="sub">不用想怎么组织，挑一个开头，顺着往下说就好。</p>
+        <div class="starters" id="starters">
+          <span class="starter" data-s="我最近一直在想…">我最近一直在想…</span>
+          <span class="starter" data-s="我有点担心…">我有点担心…</span>
+          <span class="starter" data-s="我其实很想…">我其实很想…</span>
+          <span class="starter" data-s="我不太确定要不要…">我不太确定要不要…</span>
+          <span class="starter" data-s="让我最难受的是…">让我最难受的是…</span>
+          <span class="starter" data-s="我希望…">我希望…</span>
+        </div>
+        <textarea id="story" placeholder="在这里，慢慢写下你心里的话…"></textarea>
+        <p class="hint">💡 不知道从哪儿说起？点上面一个开头试试。写一两句就够了～</p>
+        <div class="actions">
+          <button class="btn ghost" onclick="go(1,'back')">← 上一步</button>
+          <button class="btn" onclick="saveStory()">下一步 ✨</button>
+        </div>
+      </section>
+
+      <!-- 3 · feelings + intensity -->
+      <section class="step" data-step="3">
+        <p class="eyebrow">03 · 心情</p>
+        <h1 class="q">说到这件事，<span class="hl">此刻的你</span>是什么感觉？</h1>
+        <p class="sub">选出现在心里有的感觉，可以多选。</p>
+        <div class="chips" data-group="moods" data-mode="multi" style="grid-template-columns:1fr 1fr;">
+          <button class="chip" data-v="焦虑"><span class="e">😣</span>焦虑</button>
+          <button class="chip" data-v="迷茫"><span class="e">😶‍🌫️</span>迷茫</button>
+          <button class="chip" data-v="低落"><span class="e">🥺</span>低落</button>
+          <button class="chip" data-v="害怕"><span class="e">😖</span>害怕</button>
+          <button class="chip" data-v="烦躁"><span class="e">😤</span>烦躁</button>
+          <button class="chip" data-v="委屈"><span class="e">🥹</span>委屈</button>
+          <button class="chip" data-v="期待"><span class="e">🤞</span>期待</button>
+          <button class="chip" data-v="平静"><span class="e">😌</span>平静</button>
+        </div>
+        <div class="scale-wrap">
+          <div class="scale-top">
+            <span class="scale-label">这些感觉现在有多强？</span>
+            <span class="scale-val" id="intVal">挺明显</span>
+          </div>
+          <input type="range" class="range" id="intensity" min="1" max="5" value="3" oninput="onIntensity()"/>
+          <div class="scale-ends"><span>淡淡的</span><span>快满出来了</span></div>
+        </div>
+        <div class="actions">
+          <button class="btn ghost" onclick="go(2,'back')">← 上一步</button>
+          <button class="btn" onclick="go(4)">下一步 ✨</button>
+        </div>
+      </section>
+
+      <!-- 4 · impact + hope -->
+      <section class="step" data-step="4">
+        <p class="eyebrow">04 · 影响 & 期待</p>
+        <h1 class="q">它最近，有多<span class="hl">打扰</span>你的日常？</h1>
+        <p class="sub">睡眠、胃口、专注力、心情……大概是哪一档？</p>
+        <div class="seg" id="impact" data-group="impact">
+          <button data-v="几乎不影响">几乎<br>不影响</button>
+          <button data-v="偶尔会">偶尔<br>会</button>
+          <button data-v="经常会">经常<br>会</button>
+          <button data-v="几乎每天">几乎<br>每天</button>
+        </div>
+        <label class="lbl" style="margin-top:18px;">如果它好起来，你最想要的是…</label>
+        <div class="chips" data-group="outcome" data-mode="single" style="grid-template-columns:1fr 1fr;">
+          <button class="chip" data-v="安心睡个好觉"><span class="e">😴</span>安心睡好觉</button>
+          <button class="chip" data-v="心里有个答案"><span class="e">🧭</span>心里有答案</button>
+          <button class="chip" data-v="不再反复内耗"><span class="e">🌀</span>不再内耗</button>
+          <button class="chip" data-v="被理解被接住"><span class="e">🤝</span>被接住</button>
+          <button class="chip" data-v="重新有动力"><span class="e">🔥</span>重新有劲</button>
+          <button class="chip" data-v="只是想被听见"><span class="e">👂</span>被听见</button>
+        </div>
+        <div class="actions">
+          <button class="btn ghost" onclick="go(3,'back')">← 上一步</button>
+          <button class="btn" onclick="go(5)">下一步 ✨</button>
+        </div>
+      </section>
+
+      <!-- 5 · crystal dress-up game (projective) -->
+      <section class="step" data-step="5">
+        <p class="eyebrow">05 · 为你点一颗水晶</p>
+        <h1 class="q">哪一颗，<span class="hl">正在为你亮起</span>？</h1>
+        <p class="sub">凭直觉选一颗，巫喵会把它捧在手心——它照见此刻的你。</p>
+        <div class="orbs" id="orbs">
+          <div class="orb-pick" data-c="rose"><div class="orb orb-rose"></div><div class="orb-name">粉晶 · 温柔</div></div>
+          <div class="orb-pick" data-c="amethyst"><div class="orb orb-amethyst"></div><div class="orb-name">紫晶 · 清明</div></div>
+          <div class="orb-pick" data-c="citrine"><div class="orb orb-citrine"></div><div class="orb-name">黄晶 · 勇气</div></div>
+          <div class="orb-pick" data-c="clear"><div class="orb orb-clear"></div><div class="orb-name">白晶 · 重启</div></div>
+          <div class="orb-pick" data-c="obsidian"><div class="orb orb-obsidian"></div><div class="orb-name">黑曜 · 守护</div></div>
+          <div class="orb-pick" data-c="aqua"><div class="orb orb-aqua"></div><div class="orb-name">海蓝 · 倾诉</div></div>
+        </div>
+        <div class="cmean" id="cmean">
+          <div class="gem" id="cmeanGem" style="background:#eadff6"></div>
+          <div class="txt" id="cmeanTxt">轻轻一点，看看哪颗水晶在为你发光。</div>
+        </div>
+        <div class="actions">
+          <button class="btn ghost" onclick="go(4,'back')">← 上一步</button>
+          <button class="btn" id="crystalNext" disabled onclick="go(6)">就它了 🔮</button>
+        </div>
+      </section>
+
+      <!-- 6 · name + contact + consent -->
+      <section class="step" data-step="6">
+        <p class="eyebrow">06 · 怎么找到你</p>
+        <h1 class="q">占卜好了，<span class="hl">巫喵怎么找你</span>？</h1>
+        <p class="sub">我会把为你抽的牌和这颗水晶，悄悄送到这里。</p>
+        <div class="field">
+          <label class="lbl">巫喵怎么称呼你？（选填）</label>
+          <input id="nickname" maxlength="20" placeholder="你的昵称"/>
+        </div>
+        <div class="field">
+          <label class="lbl">微信号 / 手机号</label>
+          <input id="contact" maxlength="40" placeholder="例如：wumiao_0723 或 138****8888" oninput="checkSubmit()"/>
+        </div>
+        <label class="consent">
+          <input type="checkbox" id="consent" onchange="checkSubmit()"/>
+          <span>我愿意让巫喵通过以上方式联系我，告诉我占卜结果。我已知晓这只是情绪陪伴与娱乐，不能替代专业心理帮助。</span>
+        </label>
+        <p class="priv">🔒 你的信息只用于这一次联络，巫喵会好好替你保管，不会乱说给别人听。</p>
+        <div class="actions">
+          <button class="btn ghost" onclick="go(5,'back')">← 上一步</button>
+          <button class="btn" id="submitBtn" disabled onclick="finish()">召唤巫喵 🪄</button>
+        </div>
+      </section>
+
+      <!-- 7 · done -->
+      <section class="step done" data-step="7">
+        <span class="burst" style="--bx:-150%;--by:-32px">🕯️</span>
+        <span class="burst b2" style="--bx:40%;--by:-52px">🔮</span>
+        <span class="burst b3" style="--bx:-220%;--by:-62px">✨</span>
+        <span class="burst b4" style="--bx:120%;--by:-22px">💜</span>
+        <span class="burst b5" style="--bx:-40%;--by:-72px">✧</span>
+        <p class="eyebrow">占卜完成</p>
+        <h1>你的话，巫喵收到了 🕯️</h1>
+        <p class="sub" id="doneSub">你选的水晶已经亮起来，<br>巫喵正顺着你说的，为你慢慢抽牌，很快来找你。</p>
+        <div class="receipt" id="receipt"></div>
+        <div class="care">💜 巫喵只是陪你说说话的小伙伴。如果心里的事太重了，记得也和信任的人、或专业的人聊一聊哦。</div>
+        <div class="actions">
+          <button class="btn ghost" onclick="restart()">↺ 再占一次</button>
+          <button class="btn" onclick="restart()">好哒，等巫喵 💜</button>
+        </div>
+      </section>
+
+    </div>
+
+    <div class="foot">🕯️ 巫喵的占卜小屋 · 仅供情绪陪伴与娱乐</div>
+  </div>
+
+<script>
+  /* ----------------- crystal data (dress-up + projection) ----------------- */
+  var CRYSTALS = {
+    rose:     {name:'粉晶',  sub:'温柔', color:'#F2A7C3', ring:'#F2A7C3', mean:'你心里有处很软的地方，正等着被温柔接住。'},
+    amethyst: {name:'紫晶',  sub:'清明', color:'#9B6FE0', ring:'#9B6FE0', mean:'你想要的，是拨开迷雾之后、那份笃定的清明。'},
+    citrine:  {name:'黄水晶',sub:'勇气', color:'#F3C04B', ring:'#F3C04B', mean:'你身上一直有股向前的劲，只差被点亮的那一下。'},
+    clear:    {name:'白水晶',sub:'重启', color:'#CBE0EE', ring:'#A9C4D6', mean:'你想给自己腾出一片干净的、能重新开始的空地。'},
+    obsidian: {name:'黑曜石',sub:'守护', color:'#5A4E73', ring:'#5A4E73', mean:'你在为自己筑一道墙——那是一种很聪明的自我保护。'},
+    aqua:     {name:'海蓝宝',sub:'倾诉', color:'#86CFE0', ring:'#86CFE0', mean:'有些话堵在心口，你需要一个被认真听见的机会。'}
+  };
+
+  var TOTAL_Q = 6; // steps 1..6 carry progress
+  var data = {direction:'',story:'',moods:[],intensity:3,impact:'',outcome:'',crystal:'',nickname:'',contact:''};
+  var steps = Array.prototype.slice.call(document.querySelectorAll('.step'));
+  var mascot = document.getElementById('mascot');
+  var current = 0;
+
+  /* reactions per step entry: tell the mascot how to "come alive" */
+  var REACT = {1:'flap', 2:'perk', 3:'flap', 4:'perk', 5:['flap','flare'], 6:'flap', 7:['flap','flare','hop']};
+
+  function wmReact(kind){
+    if(!kind) return;
+    var list = Array.isArray(kind) ? kind : [kind];
+    list.forEach(function(c){ mascot.classList.remove(c); });
+    void mascot.offsetWidth;                       // reflow so it can retrigger
+    list.forEach(function(c){ mascot.classList.add(c); });
+    setTimeout(function(){ list.forEach(function(c){ mascot.classList.remove(c); }); }, 850);
+  }
+
+  function go(n, dir){
+    if(n === current) return;
+    var from = steps[current], to = steps[n];
+    to.style.transform = (dir === 'back') ? 'translateY(-14px) scale(.985)' : 'translateY(18px) scale(.985)';
+    from.classList.remove('active');
+    void to.offsetWidth;
+    to.style.transform = '';
+    to.classList.add('active');
+    current = n;
+    renderProgress();
+    wmReact(REACT[n]);
+  }
+
+  function renderProgress(){
+    var p = document.getElementById('progress');
+    if(current < 1 || current > TOTAL_Q){ p.innerHTML=''; return; }
+    var html='';
+    for(var i=1;i<=TOTAL_Q;i++){
+      var c = (i<current)?'pip done':(i===current?'pip current':'pip');
+      html += '<span class="'+c+'"></span>';
+    }
+    p.innerHTML = html;
+  }
+
+  /* ---------- chips: single (+optional auto-advance) & multi ---------- */
+  document.querySelectorAll('.chips').forEach(function(group){
+    var mode = group.getAttribute('data-mode');
+    var key  = group.getAttribute('data-group');
+    group.addEventListener('click', function(e){
+      var chip = e.target.closest('.chip'); if(!chip) return;
+      if(mode === 'multi'){
+        chip.classList.toggle('sel');
+        var arr = [];
+        group.querySelectorAll('.chip.sel').forEach(function(c){ arr.push(c.getAttribute('data-v')); });
+        data[key] = arr;
+      } else {
+        group.querySelectorAll('.chip').forEach(function(c){ c.classList.remove('sel'); });
+        chip.classList.add('sel');
+        data[key] = chip.getAttribute('data-v');
+        if(group.getAttribute('data-auto')){ setTimeout(function(){ go(current+1); }, 440); }
+      }
+    });
+  });
+
+  /* ---------- segmented impact ---------- */
+  document.getElementById('impact').addEventListener('click', function(e){
+    var b = e.target.closest('button'); if(!b) return;
+    this.querySelectorAll('button').forEach(function(x){ x.classList.remove('sel'); });
+    b.classList.add('sel');
+    data.impact = b.getAttribute('data-v');
+  });
+
+  /* ---------- intensity slider ---------- */
+  var INT_LABELS = {1:'淡淡的',2:'有一点',3:'挺明显',4:'很重',5:'快满出来了'};
+  function onIntensity(){
+    var el = document.getElementById('intensity');
+    var v = +el.value;
+    data.intensity = v;
+    document.getElementById('intVal').textContent = INT_LABELS[v];
+    el.style.setProperty('--fill', ((v-1)/4*100)+'%');
+  }
+  onIntensity();
+
+  /* ---------- sentence starters ---------- */
+  document.getElementById('starters').addEventListener('click', function(e){
+    var s = e.target.closest('.starter'); if(!s) return;
+    var ta = document.getElementById('story');
+    var starter = s.getAttribute('data-s');
+    var cur = ta.value.trim();
+    if(cur === '' || /[…、，。!？\s]$/.test(cur) === false && cur.length < 4){
+      ta.value = starter + ' ';
+    } else {
+      ta.value = (cur ? cur + '\n' : '') + starter + ' ';
+    }
+    this.querySelectorAll('.starter').forEach(function(x){ x.classList.remove('used'); });
+    s.classList.add('used');
+    ta.focus();
+    ta.setSelectionRange(ta.value.length, ta.value.length);
+  });
+  function saveStory(){ data.story = document.getElementById('story').value.trim(); go(3); }
+
+  /* ---------- crystal dress-up ---------- */
+  document.getElementById('orbs').addEventListener('click', function(e){
+    var pick = e.target.closest('.orb-pick'); if(!pick) return;
+    var key = pick.getAttribute('data-c');
+    var cr = CRYSTALS[key];
+    data.crystal = key;
+
+    this.querySelectorAll('.orb-pick').forEach(function(p){ p.classList.remove('sel'); });
+    pick.classList.add('sel');
+    pick.style.setProperty('--ring', cr.ring);
+
+    // equip the mascot: recolor held orb + aura, then a happy reaction
+    mascot.style.setProperty('--heldColor', cr.color);
+    mascot.style.setProperty('--auraColor', cr.color);
+    mascot.classList.add('equipped');
+    wmReact(['flap','flare','hop']);
+
+    // reveal the projection text
+    var panel = document.getElementById('cmean');
+    document.getElementById('cmeanGem').style.background =
+      'radial-gradient(circle at 35% 30%, #fff, '+cr.color+' 62%, rgba(0,0,0,.25))';
+    document.getElementById('cmeanTxt').innerHTML =
+      '<b>'+cr.name+' · '+cr.sub+'</b><br>'+cr.mean;
+    panel.classList.add('show');
+
+    document.getElementById('crystalNext').disabled = false;
+  });
+
+  /* ---------- contact validation ---------- */
+  function checkSubmit(){
+    var ok = document.getElementById('consent').checked &&
+             document.getElementById('contact').value.trim().length >= 3;
+    document.getElementById('submitBtn').disabled = !ok;
+  }
+
+  /* ---------- finish ---------- */
+  function finish(){
+    data.nickname = document.getElementById('nickname').value.trim();
+    data.contact  = document.getElementById('contact').value.trim();
+    var name = data.nickname ? data.nickname : '神秘的你';
+    var cr = CRYSTALS[data.crystal];
+
+    if(cr){
+      document.getElementById('doneSub').innerHTML =
+        '你选的 <b style="color:var(--plum)">'+cr.name+'</b> 已经亮起来，<br>巫喵正顺着你说的，为你慢慢抽牌，很快来找你。';
+    }
+
+    var r = '';
+    r += row('称呼', '<b>'+esc(name)+'</b>');
+    r += row('挂心的事', '<b>'+esc(data.direction||'—')+'</b>');
+    if(data.story) r += row('你的话', esc(data.story));
+    var moodTxt = (data.moods && data.moods.length) ? data.moods.join(' · ') : '—';
+    r += row('此刻心情', esc(moodTxt) + ' （' + esc(INT_LABELS[data.intensity]) + '）');
+    if(data.impact)  r += row('它的影响', esc(data.impact));
+    if(data.outcome) r += row('最想要的', esc(data.outcome));
+    r += row('你的水晶', cr ? '<b>'+esc(cr.name)+' · '+esc(cr.sub)+'</b>' : '巫喵帮你挑');
+    r += row('联络', esc(data.contact));
+    document.getElementById('receipt').innerHTML = r;
+    go(7);
+  }
+  function row(k,v){ return '<div class="row"><span class="k">'+k+'</span><span>'+v+'</span></div>'; }
+
+  /* ---------- restart ---------- */
+  function restart(){
+    data = {direction:'',story:'',moods:[],intensity:3,impact:'',outcome:'',crystal:'',nickname:'',contact:''};
+    document.querySelectorAll('.chip.sel').forEach(function(c){ c.classList.remove('sel'); });
+    document.querySelectorAll('.starter.used').forEach(function(c){ c.classList.remove('used'); });
+    document.querySelectorAll('#impact button.sel').forEach(function(c){ c.classList.remove('sel'); });
+    document.querySelectorAll('.orb-pick.sel').forEach(function(c){ c.classList.remove('sel'); });
+    document.getElementById('story').value='';
+    document.getElementById('nickname').value='';
+    document.getElementById('contact').value='';
+    document.getElementById('consent').checked=false;
+    document.getElementById('intensity').value=3; onIntensity();
+    document.getElementById('cmean').classList.remove('show');
+    document.getElementById('cmeanTxt').textContent='轻轻一点，看看哪颗水晶在为你发光。';
+    document.getElementById('cmeanGem').style.background='#eadff6';
+    document.getElementById('crystalNext').disabled=true;
+    mascot.classList.remove('equipped');
+    checkSubmit();
+    go(0,'back');
+  }
+  function esc(s){return String(s).replace(/[&<>"]/g,function(m){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[m];});}
+
+  if(!document.querySelector('.step.active')){ steps[0].classList.add('active'); }
+  renderProgress();
+</script>
+</body>
+</html>
